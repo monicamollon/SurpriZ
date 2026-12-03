@@ -103,7 +103,6 @@ const $app = document.getElementById('app');
 if (CONFIG.firebase) {
   const m = location.hash.match(/k=([A-Za-z0-9_-]{20,})/);
   try { if (m) localStorage.setItem('surpriz-cle', m[1]); CONFIG.famille = m ? m[1] : (localStorage.getItem('surpriz-cle') || '') } catch(e) { CONFIG.famille = m ? m[1] : '' }
-  if (m) history.replaceState(null, '', location.pathname);
 }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -179,7 +178,7 @@ const OCC = {noel:'Noël', anniv:'Anniversaire', 'les-deux':'Noël ou anniv.'};
 
 /* ---------- Rendu ---------- */
 function render(){
-  if (CONFIG.firebase && !CONFIG.famille) { $app.innerHTML = '<div class="wrap gate"><h1>SurpriZ</h1><p>Ouvre le lien d’invitation que la famille t’a envoyé.</p></div>'; return }
+  if (CONFIG.firebase && !CONFIG.famille) { $app.innerHTML = '<div class="wrap gate"><h1>SurpriZ</h1><p>Ouvre le lien d’invitation reçu sur le groupe famille, ou colle-le ici :</p><form class="card" data-f="cle"><label>Lien d’invitation<input id="k-lien" name="lien" required autocomplete="off"></label><button class="btn">Entrer</button></form></div>'; return }
   if (CONFIG.codeFamille && ls.get('code-'+CONFIG.famille) !== CONFIG.codeFamille) return renderCode();
   if (!S.me || !S.data.members[S.me]) return S.loaded ? renderWho() : ($app.innerHTML = '<div class="wrap gate"><p class="note">Chargement…</p></div>');
   const me = S.data.members[S.me];
@@ -322,6 +321,11 @@ $app.addEventListener('change', ev => {
 $app.addEventListener('submit', ev => {
   ev.preventDefault();
   const f = ev.target, kind = f.dataset.f, d = Object.fromEntries(new FormData(f));
+  if (kind === 'cle') {
+    const m = (d.lien || '').match(/k=([A-Za-z0-9_-]{20,})/);
+    if (m) { try { localStorage.setItem('surpriz-cle', m[1]) } catch(e) {} location.hash = 'k=' + m[1]; location.reload() }
+    return;
+  }
   if (kind === 'code') {
     if (d.code.trim().toLowerCase() === CONFIG.codeFamille.toLowerCase()) { ls.set('code-'+CONFIG.famille, CONFIG.codeFamille); render() }
     else document.getElementById('c-err').textContent = 'Ce code ne marche pas.';
