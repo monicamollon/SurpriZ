@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#a3122a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SurpriZ">
+<title>SurpriZ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, warm family occasion
+   IDEA a family gift calendar: who's next, what they wish for
+   PICTURE the countdown ribbon of upcoming birthdays and Noël at the top
+   COLOUR white ground, holly red #a3122a dominant, fir green #1f5c45 support, gold #e2a729 accent
+   TYPE Young Serif display + Figtree text
+   LAYOUT one column up to 680px; red band with countdown, sticky tabs, cards */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141012);--ink:light-dark(#1d1416,#f4ecee);--soft:light-dark(#6d5b5f,#bfaeb2);--line:light-dark(#eadfe1,#33292c);--card:light-dark(#fbf7f7,#1d1719);--red:light-dark(#a3122a,#c62a43);--green:light-dark(#1f5c45,#5fb28e);--gold:#e2a729;--onred:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:680px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{background:var(--red);color:var(--onred);padding-top:calc(env(safe-area-inset-top,0px) + 18px);padding-bottom:18px}
+h1,h2{font-family:"Young Serif",Georgia,serif;font-weight:400;letter-spacing:-.01em;line-height:1.1;margin:0}
+h1{font-size:30px}
+h2{font-size:24px;margin:22px 0 10px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.who{font-size:14px;opacity:.92}
+.who button{color:inherit;text-decoration:underline;background:none;border:0;padding:4px;font:inherit;cursor:pointer}
+.ribbon{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:16px;padding-bottom:4px;scrollbar-width:none}
+.ribbon::-webkit-scrollbar{display:none}
+.tick{scroll-snap-align:start;flex:0 0 auto;background:color-mix(in srgb,#fff 14%,transparent);border-radius:14px;padding:10px 14px;min-width:116px}
+.tick b{display:block;font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:30px;line-height:1}
+.tick span{font-size:14px;display:block;white-space:nowrap}
+.tick.xmas{background:var(--gold);color:#2a1a00}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:4px}
+.tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:14px 8px 11px;font:600 16px Figtree,sans-serif;color:var(--soft);cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--red);border-color:var(--red)}
+main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 40px)}
+.note{font-size:14px;color:var(--soft);margin:6px 0 14px}
+.demo{background:light-dark(#fff4d6,#3a2d08);color:light-dark(#5b4300,#f3dc9a);font-size:14px;padding:8px 0}
+.list{display:grid;gap:10px}
+.person{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;font:inherit;color:inherit;cursor:pointer}
+.person:hover{border-color:var(--red)}
+.av{flex:0 0 44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;font-size:16px}
+.person .meta{flex:1}
+.person .name{font-weight:600}
+.person .sub{font-size:14px;color:var(--soft)}
+.count{font-size:14px;color:var(--green);font-weight:600;white-space:nowrap}
+.idea{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.idea.taken{opacity:.62}
+.idea h3{margin:0;font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.idea p{margin:6px 0 0;font-size:15px;overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:13px;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--green) 13%,transparent);color:var(--green);font-weight:600}
+.tag.secret{background:color-mix(in srgb,var(--gold) 25%,transparent);color:light-dark(#7a5300,#f0c662)}
+.idea a{color:var(--red);font-weight:600}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.status{font-size:14px;color:var(--soft);flex:1}
+.btn{min-height:44px;padding:10px 16px;border-radius:12px;border:0;background:var(--red);color:#fff;font:600 15px Figtree,sans-serif;cursor:pointer}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.green{background:var(--green)}
+.btn.wide{width:100%}
+.back{background:none;border:0;color:var(--red);font:600 15px Figtree,sans-serif;padding:14px 0 0;cursor:pointer}
+form.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;margin-bottom:14px}
+label{font-size:14px;font-weight:600;display:grid;gap:4px}
+input,textarea,select{font:16px Figtree,sans-serif;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{min-height:70px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.empty{text-align:center;color:var(--soft);padding:26px 10px;border:1px dashed var(--line);border-radius:14px}
+.gate{min-height:100svh;display:grid;align-content:center;gap:14px;padding-block:40px}
+.gate h1{color:var(--red);font-size:36px}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.names button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px Figtree,sans-serif;cursor:pointer}
+.profile{display:flex;gap:14px;align-items:center;margin-top:20px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.photo-btn{display:inline;font-size:15px;color:var(--red);cursor:pointer;text-decoration:underline}
+.link{background:none;border:0;padding:0;font:inherit;font-size:15px;color:var(--soft);text-decoration:underline;cursor:pointer}
+img.av{border-radius:50%}
+.err{color:var(--red);font-size:14px;min-height:1em}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// Configuration : remplir pour la vraie mise en ligne.
+// firebase: null => mode démo, les données restent sur ce téléphone.
+const CONFIG = {
+  famille: "",
+  codeFamille: "",
+  firebase: {apiKey:"AIzaSyCWvz10JPHssxdQibnd4eb5fV4mvZC-L7Q", authDomain:"surpriz-c7739.firebaseapp.com", projectId:"surpriz-c7739", appId:"1:55580252153:web:f4f772bc514a8c63b90f28"}
+};
+</script>
+<script>
+{
+const $app = document.getElementById('app');
+if (CONFIG.firebase) {
+  const m = location.hash.match(/k=([A-Za-z0-9_-]{20,})/);
+  try { if (m) localStorage.setItem('surpriz-cle', m[1]); CONFIG.famille = m ? m[1] : (localStorage.getItem('surpriz-cle') || '') } catch(e) { CONFIG.famille = m ? m[1] : '' }
+  if (m) history.replaceState(null, '', location.pathname);
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const ls = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const MOIS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const COLORS = ['#a3122a','#1f5c45','#b5651d','#5a3e8c','#2a6f97','#8c3b5e','#4f6b1f','#9c4a00'];
+
+/* ---------- Données : démo locale ou Firebase ---------- */
+function localStore(){
+  const KEY = 'idees-' + CONFIG.famille;
+  let db; try { db = JSON.parse(ls.get(KEY)) } catch(e) {}
+  if (!db) db = demoData();
+  let cb = () => {};
+  const save = () => { ls.set(KEY, JSON.stringify(db)); cb(db) };
+  return {
+    subscribe(f){ cb = f; f(db) },
+    put(col, id, doc){ db[col][id] = {...doc, id}; save() },
+    patch(col, id, p){ if (db[col][id]) { db[col][id] = {...db[col][id], ...p}; save() } },
+    del(col, id){ delete db[col][id]; save() }
+  };
+}
+function firebaseStore(){
+  firebase.initializeApp(CONFIG.firebase);
+  const fs = firebase.firestore();
+  const root = fs.collection('familles').doc(CONFIG.famille);
+  const db = {members:{}, ideas:{}, resas:{}};
+  let cb = () => {};
+  return {
+    subscribe(f){
+      cb = f;
+      const go = () => ['members','ideas','resas'].forEach(col => root.collection(col).onSnapshot(s => {
+        db[col] = {}; s.forEach(d => db[col][d.id] = {...d.data(), id:d.id});
+        cb(db);
+      }, e => { console.error(e); showError('Connexion impossible. Vérifie ton réseau puis recharge.') }));
+      go();
+    },
+    put(col, id, doc){ return root.collection(col).doc(id).set(doc) },
+    patch(col, id, p){ return root.collection(col).doc(id).update(p) },
+    del(col, id){ return root.collection(col).doc(id).delete() }
+  };
+}
+function demoData(){
+  const list = [];
+  const members = Object.fromEntries(list.map(([name, bday], k) => ['m' + (k+1), {id:'m' + (k+1), name, bday}]));
+  return {members, ideas:{}, resas:{}};
+}
+/* ---------- État ---------- */
+const S = {data:{members:{},ideas:{},resas:{}}, me:ls.get('moi-'+CONFIG.famille), tab:'famille', view:null, edit:null, confirmDel:null, error:'', loaded:false};
+let store;
+function showError(t){ S.error = t; render() }
+
+/* ---------- Dates ---------- */
+function today(){ const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()) }
+function nextDate(mmdd){
+  const [mm, dd] = mmdd.split('-').map(Number); const t = today();
+  let d = new Date(t.getFullYear(), mm-1, dd); if (d < t) d = new Date(t.getFullYear()+1, mm-1, dd);
+  return d;
+}
+const daysTo = d => Math.round((d - today()) / 864e5);
+const fmt = mmdd => { const [mm, dd] = mmdd.split('-').map(Number); return dd + ' ' + MOIS[mm-1] };
+const jour = n => n === 0 ? "Aujourd'hui" : n === 1 ? 'Demain' : 'J-' + n;
+
+/* ---------- Helpers ---------- */
+const members = () => Object.values(S.data.members).sort((a,b) => a.name.localeCompare(b.name,'fr'));
+const nameOf = id => S.data.members[id]?.name || 'Quelqu’un';
+const color = id => COLORS[[...id].reduce((a,c) => a + c.charCodeAt(0), 0) % COLORS.length];
+const avatar = (p, size=44) => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p.photo || '') ? `<img class="av" style="width:${size}px;height:${size}px;flex-basis:${size}px;object-fit:cover" src="${p.photo}" alt="">` : `<span class="av" style="background:${color(p.id)};width:${size}px;height:${size}px;flex-basis:${size}px">${esc(initials(p.name))}</span>`;
+const initials = n => n.split(/\s+/).map(w => w[0]).join('').slice(0,2).toUpperCase();
+const visibleIdeasFor = pid => Object.values(S.data.ideas)
+  .filter(x => x.owner === pid && !(pid === S.me && x.by !== S.me))   // les idées secrètes pour moi restent cachées
+  .sort((a,b) => a.at - b.at);
+const OCC = {noel:'Noël', anniv:'Anniversaire', 'les-deux':'Noël ou anniv.'};
+
+/* ---------- Rendu ---------- */
+function render(){
+  if (CONFIG.firebase && !CONFIG.famille) { $app.innerHTML = '<div class="wrap gate"><h1>SurpriZ</h1><p>Ouvre le lien d’invitation que la famille t’a envoyé.</p></div>'; return }
+  if (CONFIG.codeFamille && ls.get('code-'+CONFIG.famille) !== CONFIG.codeFamille) return renderCode();
+  if (!S.me || !S.data.members[S.me]) return S.loaded ? renderWho() : ($app.innerHTML = '<div class="wrap gate"><p class="note">Chargement…</p></div>');
+  const me = S.data.members[S.me];
+  const events = members().filter(p => p.bday).map(p => ({label:p.id === S.me ? 'Ton anniv.' : p.name, d:nextDate(p.bday)}));
+  events.push({label:'Noël', d:nextDate('12-25'), xmas:true});
+  events.sort((a,b) => a.d - b.d);
+  $app.innerHTML = `
+  ${CONFIG.firebase ? '' : '<div class="demo"><div class="wrap">Version d’essai : tout ce que tu ajoutes reste sur cet appareil pour l’instant.</div></div>'}
+  <header><div class="wrap">
+    <div class="top"><h1>SurpriZ</h1><div class="who">Bonjour ${esc(me.name)} · <button data-a="logout">Changer</button></div></div>
+    <div class="ribbon">${events.slice(0,12).map(e => `<div class="tick${e.xmas?' xmas':''}"><b>${jour(daysTo(e.d))}</b><span>${esc(e.label)}</span><span>${e.d.getDate()} ${MOIS[e.d.getMonth()]}</span></div>`).join('')}</div>
+  </div></header>
+  <nav class="tabs"><div class="wrap">
+    <button data-a="tab" data-v="famille" aria-selected="${S.tab==='famille'}">La famille</button>
+    <button data-a="tab" data-v="moi" aria-selected="${S.tab==='moi'}">Ma liste</button>
+  </div></nav>
+  <main class="wrap">${S.error ? `<p class="err">${esc(S.error)}</p>` : ''}${S.tab === 'moi' ? renderMine() : S.view ? renderPerson(S.view) : renderFamily()}</main>`;
+}
+
+function renderFamily(){
+  const ps = members().filter(p => p.id !== S.me).sort((a,b) => (a.bday ? nextDate(a.bday) : 9e15) - (b.bday ? nextDate(b.bday) : 9e15));
+  return `<h2>Qui gâter ?</h2><p class="note">Classés par anniversaire le plus proche.</p>
+  <div class="list">${ps.map(p => {
+    const ideas = visibleIdeasFor(p.id), free = ideas.filter(x => !S.data.resas[x.id]).length;
+    return `<button class="person" data-a="open" data-v="${esc(p.id)}">
+      ${avatar(p)}
+      <span class="meta"><span class="name">${esc(p.name)}</span><br><span class="sub">${p.bday ? 'Anniv. le ' + fmt(p.bday) : 'Date d’anniv. inconnue'}</span></span>
+      <span class="count">${ideas.length ? free + ' libre' + (free>1?'s':'') + ' / ' + ideas.length : 'Aucune idée'}</span></button>`;
+  }).join('') || '<div class="empty">Personne d’autre pour l’instant.</div>'}</div>`;
+}
+
+function renderPerson(pid){
+  const p = S.data.members[pid]; if (!p) { S.view = null; return renderFamily() }
+  const ideas = visibleIdeasFor(pid);
+  return `<button class="back" data-a="back">‹ Toute la famille</button>
+  <h2>Les idées de ${esc(p.name)}</h2>
+  <p class="note">${esc(p.name)} ne voit pas qui réserve quoi, ni les idées secrètes.</p>
+  <div class="list">${ideas.map(x => ideaCard(x, false)).join('') || `<div class="empty">${esc(p.name)} n’a encore rien ajouté. Propose une idée secrète ci-dessous.</div>`}</div>
+  <h2>Suggérer une idée secrète</h2>
+  ${ideaForm('secret', pid)}`;
+}
+
+function renderMine(){
+  const mine = visibleIdeasFor(S.me);
+  const me = S.data.members[S.me];
+  return `<div class="profile">${avatar(me, 64)}<div><b>${esc(me.name)}</b><br><label class="photo-btn">${me.photo ? 'Changer ma photo' : 'Ajouter ma photo'}<input id="photo" type="file" accept="image/*" hidden></label>${me.photo ? ' · <button class="link" data-a="nophoto">Retirer</button>' : ''}</div></div>
+  <h2>Ma liste</h2>
+  <p class="note">Tu ne verras jamais si une de tes idées est réservée : la surprise reste entière.</p>
+  ${ideaForm('mine', S.me)}
+  <div class="list">${mine.map(x => ideaCard(x, true)).join('') || '<div class="empty">Ta liste est vide. Ajoute ta première idée au-dessus.</div>'}</div>`;
+}
+
+function ideaCard(x, own){
+  const link = /^https?:\/\//i.test(x.link || '') ? `<p><a href="${esc(x.link)}" target="_blank" rel="noopener">Voir le lien ›</a></p>` : '';
+  const tags = `<div class="tags"><span class="tag">${OCC[x.occ] || 'Noël ou anniv.'}</span>${x.price ? `<span class="tag">${esc(x.price)}</span>` : ''}${x.by !== x.owner ? `<span class="tag secret">Idée secrète de ${esc(nameOf(x.by))}</span>` : ''}</div>`;
+  let row;
+  if (own) {
+    row = S.confirmDel === x.id
+      ? `<div class="row"><span class="status">Supprimer cette idée ?</span><button class="btn ghost" data-a="nodel">Non</button><button class="btn" data-a="del" data-v="${esc(x.id)}">Oui, supprimer</button></div>`
+      : `<div class="row"><span class="status"></span><button class="btn ghost" data-a="edit" data-v="${esc(x.id)}">Modifier</button><button class="btn ghost" data-a="askdel" data-v="${esc(x.id)}">Supprimer</button></div>`;
+  } else {
+    const r = S.data.resas[x.id];
+    row = !r ? `<div class="row"><span class="status">Libre</span><button class="btn green" data-a="resa" data-v="${esc(x.id)}">Je réserve</button></div>`
+      : r.by === S.me ? `<div class="row"><span class="status">Réservé par toi</span><button class="btn ghost" data-a="unresa" data-v="${esc(x.id)}">Annuler</button></div>`
+      : `<div class="row"><span class="status">Réservé par ${esc(nameOf(r.by))}</span></div>`;
+  }
+  const taken = !own && S.data.resas[x.id] && S.data.resas[x.id].by !== S.me;
+  return `<article class="idea${taken ? ' taken' : ''}"><h3>${esc(x.title)}</h3>${x.note ? `<p>${esc(x.note)}</p>` : ''}${link}${tags}${row}</article>`;
+}
+
+function ideaForm(kind, pid){
+  const e = kind === 'mine' && S.edit ? S.data.ideas[S.edit] : null;
+  const v = k => esc(e ? e[k] : '');
+  const occ = e ? e.occ : 'les-deux';
+  return `<form class="card" data-f="${kind}" data-p="${esc(pid)}">
+    <label>Idée<input id="f-${kind}-title" name="title" required maxlength="120" value="${v('title')}" placeholder="Ex. : un pull en laine vert"></label>
+    <label>Lien (facultatif)<input id="f-${kind}-link" name="link" type="url" inputmode="url" value="${v('link')}" placeholder="https://…"></label>
+    <div class="two">
+      <label>Prix environ<input id="f-${kind}-price" name="price" maxlength="20" value="${v('price')}" placeholder="30 €"></label>
+      <label>Pour<select id="f-${kind}-occ" name="occ">${Object.entries(OCC).map(([k,l]) => `<option value="${k}"${k===occ?' selected':''}>${l}</option>`).join('')}</select></label>
+    </div>
+    <label>Précisions<textarea id="f-${kind}-note" name="note" maxlength="400" placeholder="Taille, couleur, où l’acheter…">${v('note')}</textarea></label>
+    <div class="row" style="margin-top:0">${e ? '<button type="button" class="btn ghost" data-a="cancel">Annuler</button>' : ''}<button class="btn wide" style="flex:1">${e ? 'Enregistrer' : kind === 'secret' ? 'Ajouter en secret' : 'Ajouter à ma liste'}</button></div>
+  </form>`;
+}
+
+function renderWho(){
+  $app.innerHTML = `<div class="wrap gate">
+    <h1>SurpriZ</h1>
+    <p>Qui es-tu ? Choisis ton prénom.</p>
+    <div class="names">${members().map(p => `<button data-a="me" data-v="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div>
+    <h2>Pas dans la liste ?</h2>
+    <form class="card" data-f="join">
+      <label>Ton prénom<input id="j-name" name="name" required maxlength="40" autocomplete="given-name"></label>
+      <label>Ta date d’anniversaire (le jour et le mois suffisent)<input id="j-bday" name="bday" type="date"></label>
+      <button class="btn">M’ajouter</button>
+    </form></div>`;
+}
+
+function renderCode(){
+  $app.innerHTML = `<div class="wrap gate"><h1>SurpriZ</h1>
+    <form class="card" data-f="code"><label>Code de la famille<input id="c-code" name="code" required autocomplete="off"></label><p class="err" id="c-err"></p><button class="btn">Entrer</button></form></div>`;
+}
+
+/* ---------- Actions ---------- */
+$app.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, v = b.dataset.v;
+  if (a === 'tab') { S.tab = v; S.view = null; S.edit = null }
+  else if (a === 'open') { S.view = v; scrollTo(0,0) }
+  else if (a === 'back') S.view = null;
+  else if (a === 'me') { S.me = v; ls.set('moi-'+CONFIG.famille, v) }
+  else if (a === 'logout') { S.me = null; ls.del('moi-'+CONFIG.famille) }
+  else if (a === 'resa') { if (!S.data.resas[v]) store.put('resas', v, {by:S.me, at:Date.now()}) }
+  else if (a === 'unresa') store.del('resas', v);
+  else if (a === 'edit') { S.edit = v; scrollTo(0,0) }
+  else if (a === 'cancel') S.edit = null;
+  else if (a === 'nophoto') store.patch('members', S.me, {photo:''});
+  else if (a === 'askdel') S.confirmDel = v;
+  else if (a === 'nodel') S.confirmDel = null;
+  else if (a === 'del') { store.del('ideas', v); if (S.data.resas[v]) store.del('resas', v); S.confirmDel = null }
+  else return;
+  render();
+});
+
+$app.addEventListener('change', ev => {
+  if (ev.target.id !== 'photo' || !ev.target.files[0]) return;
+  const img = new Image(), url = URL.createObjectURL(ev.target.files[0]);
+  img.onload = () => {
+    const n = 160, c = document.createElement('canvas'); c.width = c.height = n;
+    const k = Math.min(img.width, img.height);
+    c.getContext('2d').drawImage(img, (img.width-k)/2, (img.height-k)/2, k, k, 0, 0, n, n);
+    URL.revokeObjectURL(url);
+    store.patch('members', S.me, {photo:c.toDataURL('image/jpeg', .8)});
+  };
+  img.onerror = () => showError('Cette image ne peut pas être lue. Essaie une autre photo.');
+  img.src = url;
+});
+
+$app.addEventListener('submit', ev => {
+  ev.preventDefault();
+  const f = ev.target, kind = f.dataset.f, d = Object.fromEntries(new FormData(f));
+  if (kind === 'code') {
+    if (d.code.trim().toLowerCase() === CONFIG.codeFamille.toLowerCase()) { ls.set('code-'+CONFIG.famille, CONFIG.codeFamille); render() }
+    else document.getElementById('c-err').textContent = 'Ce code ne marche pas.';
+    return;
+  }
+  if (kind === 'join') {
+    const id = uid(); const bday = d.bday ? d.bday.slice(5) : '';
+    store.put('members', id, {name:d.name.trim(), bday});
+    S.me = id; ls.set('moi-'+CONFIG.famille, id); render(); return;
+  }
+  const doc = {title:d.title.trim(), link:(d.link||'').trim(), price:(d.price||'').trim(), note:(d.note||'').trim(), occ:d.occ};
+  if (!doc.title) return;
+  if (kind === 'mine' && S.edit) { store.patch('ideas', S.edit, doc); S.edit = null }
+  else { const id = uid(); store.put('ideas', id, {...doc, owner:f.dataset.p, by:S.me, at:Date.now()}) }
+  f.reset(); render();
+});
+
+const start = () => { store = CONFIG.firebase ? firebaseStore() : localStore(); store.subscribe(db => { S.data = db; S.loaded = true; render() }) };
+const loadJs = src => new Promise((ok, ko) => { const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = ko; document.head.appendChild(t) });
+const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+if (CONFIG.firebase) loadJs(FB + 'firebase-app-compat.js').then(() => loadJs(FB + 'firebase-firestore-compat.js')).then(start).catch(() => showError('Connexion impossible. Vérifie ton réseau puis recharge.'));
+else start();
+render();
+}
+</script>
+</body>
+</html>
