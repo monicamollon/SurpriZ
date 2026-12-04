@@ -121,7 +121,9 @@ function localStore(){
     subscribe(f){ cb = f; f(db) },
     put(col, id, doc){ db[col][id] = {...doc, id}; save() },
     patch(col, id, p){ if (db[col][id]) { db[col][id] = {...db[col][id], ...p}; save() } },
-    del(col, id){ delete db[col][id]; save() }
+    del(col, id){ delete db[col][id]; save() },
+    join(id, who){ const r = db.resas[id]; if (r) { r.with = [...new Set([...(r.with||[]), who])]; save() } },
+    leave(id, who){ const r = db.resas[id]; if (r) { r.with = (r.with||[]).filter(w => w !== who); save() } }
   };
 }
 function firebaseStore(){
@@ -141,7 +143,9 @@ function firebaseStore(){
     },
     put(col, id, doc){ return root.collection(col).doc(id).set(doc) },
     patch(col, id, p){ return root.collection(col).doc(id).update(p) },
-    del(col, id){ return root.collection(col).doc(id).delete() }
+    del(col, id){ return root.collection(col).doc(id).delete() },
+    join(id, who){ return root.collection('resas').doc(id).update({with: firebase.firestore.FieldValue.arrayUnion(who)}) },
+    leave(id, who){ return root.collection('resas').doc(id).update({with: firebase.firestore.FieldValue.arrayRemove(who)}) }
   };
 }
 function demoData(){
@@ -164,6 +168,26 @@ function nextDate(mmdd){
 const daysTo = d => Math.round((d - today()) / 864e5);
 const fmt = mmdd => { const [mm, dd] = mmdd.split('-').map(Number); return dd + ' ' + MOIS[mm-1] };
 const jour = n => n === 0 ? "Aujourd'hui" : n === 1 ? 'Demain' : 'J-' + n;
+
+/* ---------- Nettoyage : un cadeau réservé disparaît le lendemain de l'occasion ---------- */
+function occasionDate(x, r){
+  const base = new Date(Number(r.at) || Date.now()); const b = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+  const next = mmdd => { const [mm, dd] = mmdd.split('-').map(Number); let d = new Date(b.getFullYear(), mm-1, dd); if (d < b) d = new Date(b.getFullYear()+1, mm-1, dd); return d };
+  const bday = S.data.members[x.owner]?.bday;
+  const cands = [];
+  if (x.occ !== 'anniv' || !bday) cands.push(next('12-25'));
+  if (x.occ !== 'noel' && bday) cands.push(next(bday));
+  return cands.sort((a, b) => a - b)[0];
+}
+let cleaned = false;
+function cleanup(){
+  if (cleaned) return; cleaned = true;
+  Object.values(S.data.ideas).forEach(x => {
+    const r = S.data.resas[x.id]; if (!r) return;
+    const d = occasionDate(x, r);
+    if (d && today() > d) { store.del('ideas', x.id); store.del('resas', x.id) }
+  });
+}
 
 /* ---------- Helpers ---------- */
 const members = () => Object.values(S.data.members).sort((a,b) => a.name.localeCompare(b.name,'fr'));
@@ -241,11 +265,21 @@ function ideaCard(x, own){
       : `<div class="row"><span class="status"></span><button class="btn ghost" data-a="edit" data-v="${esc(x.id)}">Modifier</button><button class="btn ghost" data-a="askdel" data-v="${esc(x.id)}">Supprimer</button></div>`;
   } else {
     const r = S.data.resas[x.id];
-    row = !r ? `<div class="row"><span class="status">Libre</span><button class="btn green" data-a="resa" data-v="${esc(x.id)}">Je réserve</button></div>`
-      : r.by === S.me ? `<div class="row"><span class="status">Réservé par toi</span><button class="btn ghost" data-a="unresa" data-v="${esc(x.id)}">Annuler</button></div>`
-      : `<div class="row"><span class="status">Réservé par ${esc(nameOf(r.by))}</span></div>`;
+    if (!r) row = `<div class="row"><span class="status">Libre</span><button class="btn green" data-a="resa" data-v="${esc(x.id)}">Je réserve</button></div>`;
+    else {
+      const w = r.with || [], inIt = w.includes(S.me);
+      const who = r.by === S.me ? 'toi' : esc(nameOf(r.by));
+      const others = w.map(id => id === S.me ? 'toi' : esc(nameOf(id)));
+      const txt = `Réservé par ${who}` + (others.length ? `<br>Cadeau commun avec ${others.join(', ')}` : '');
+      const when = occasionDate(x, r);
+      const note = (r.by === S.me || inIt) && when ? `<br><small>Disparaîtra de la liste après le ${when.getDate()} ${MOIS[when.getMonth()]}</small>` : '';
+      const btn = r.by === S.me ? `<button class="btn ghost" data-a="unresa" data-v="${esc(x.id)}">Annuler</button>`
+        : inIt ? `<button class="btn ghost" data-a="leave" data-v="${esc(x.id)}">Je ne participe plus</button>`
+        : `<button class="btn green" data-a="join" data-v="${esc(x.id)}">Je participe</button>`;
+      row = `<div class="row"><span class="status">${txt}${note}</span>${btn}</div>`;
+    }
   }
-  const taken = !own && S.data.resas[x.id] && S.data.resas[x.id].by !== S.me;
+  const taken = !own && S.data.resas[x.id] && S.data.resas[x.id].by !== S.me && !(S.data.resas[x.id].with||[]).includes(S.me);
   return `<article class="idea${taken ? ' taken' : ''}"><h3>${esc(x.title)}</h3>${x.note ? `<p>${esc(x.note)}</p>` : ''}${link}${tags}${row}</article>`;
 }
 
@@ -293,7 +327,10 @@ $app.addEventListener('click', ev => {
   else if (a === 'me') { S.me = v; ls.set('moi-'+CONFIG.famille, v) }
   else if (a === 'logout') { S.me = null; ls.del('moi-'+CONFIG.famille) }
   else if (a === 'resa') { if (!S.data.resas[v]) store.put('resas', v, {by:S.me, at:Date.now()}) }
-  else if (a === 'unresa') store.del('resas', v);
+  else if (a === 'unresa') { const r = S.data.resas[v], w = (r && r.with) || [];
+    if (w.length) store.put('resas', v, {by:w[0], with:w.slice(1), at:r.at}); else store.del('resas', v) }
+  else if (a === 'join') store.join(v, S.me);
+  else if (a === 'leave') store.leave(v, S.me);
   else if (a === 'edit') { S.edit = v; scrollTo(0,0) }
   else if (a === 'cancel') S.edit = null;
   else if (a === 'nophoto') store.patch('members', S.me, {photo:''});
@@ -343,7 +380,7 @@ $app.addEventListener('submit', ev => {
   f.reset(); render();
 });
 
-const start = () => { store = CONFIG.firebase ? firebaseStore() : localStore(); store.subscribe(db => { S.data = db; S.loaded = true; render() }) };
+const start = () => { store = CONFIG.firebase ? firebaseStore() : localStore(); store.subscribe(db => { S.data = db; S.loaded = true; if (Object.keys(db.members).length && Object.keys(db.ideas).length) setTimeout(cleanup, 3000); render() }) };
 const loadJs = src => new Promise((ok, ko) => { const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = ko; document.head.appendChild(t) });
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 if (CONFIG.firebase) loadJs(FB + 'firebase-app-compat.js').then(() => loadJs(FB + 'firebase-firestore-compat.js')).then(start).catch(() => showError('Connexion impossible. Vérifie ton réseau puis recharge.'));
