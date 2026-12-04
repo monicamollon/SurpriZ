@@ -66,6 +66,9 @@ main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 40px)}
 .btn{min-height:44px;padding:10px 16px;border-radius:12px;border:0;background:var(--red);color:#fff;font:600 15px Figtree,sans-serif;cursor:pointer}
 .btn:active{transform:translateY(1px)}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.row.col .status{flex:1 1 100%}
+.row.col .btn{flex:1}
+.btn.gold{background:var(--gold);color:#2a1a00}
 .btn.green{background:var(--green)}
 .btn.wide{width:100%}
 .back{background:none;border:0;color:var(--red);font:600 15px Figtree,sans-serif;padding:14px 0 0;cursor:pointer}
@@ -273,10 +276,13 @@ function ideaCard(x, own){
       const txt = `Réservé par ${who}` + (others.length ? `<br>Cadeau commun avec ${others.join(', ')}` : '');
       const when = occasionDate(x, r);
       const note = (r.by === S.me || inIt) && when ? `<br><small>Disparaîtra de la liste après le ${when.getDate()} ${MOIS[when.getMonth()]}</small>` : '';
-      const btn = r.by === S.me ? `<button class="btn ghost" data-a="unresa" data-v="${esc(x.id)}">Annuler</button>`
+      const open = r.commun || w.length;
+      const btn = r.by === S.me
+          ? (r.commun ? `<button class="btn ghost" data-a="nocommun" data-v="${esc(x.id)}">Retirer le cadeau commun</button>` : `<button class="btn gold" data-a="commun" data-v="${esc(x.id)}">Proposer en cadeau commun</button>`) + `<button class="btn ghost" data-a="unresa" data-v="${esc(x.id)}">Annuler</button>`
         : inIt ? `<button class="btn ghost" data-a="leave" data-v="${esc(x.id)}">Je ne participe plus</button>`
-        : `<button class="btn green" data-a="join" data-v="${esc(x.id)}">Je participe</button>`;
-      row = `<div class="row"><span class="status">${txt}${note}</span>${btn}</div>`;
+        : open ? `<button class="btn green" data-a="join" data-v="${esc(x.id)}">Je participe</button>` : '';
+      const tag = open ? `<span class="tag secret" style="margin-bottom:6px;display:inline-block">🤝 Cadeau commun${r.by !== S.me && !inIt ? ' : qui participe ?' : ''}</span><br>` : '';
+      row = `<div class="row${r.by === S.me ? ' col' : ''}"><span class="status">${tag}${txt}${note}</span>${btn}</div>`;
     }
   }
   const taken = !own && S.data.resas[x.id] && S.data.resas[x.id].by !== S.me && !(S.data.resas[x.id].with||[]).includes(S.me);
@@ -328,8 +334,10 @@ $app.addEventListener('click', ev => {
   else if (a === 'logout') { S.me = null; ls.del('moi-'+CONFIG.famille) }
   else if (a === 'resa') { if (!S.data.resas[v]) store.put('resas', v, {by:S.me, at:Date.now()}) }
   else if (a === 'unresa') { const r = S.data.resas[v], w = (r && r.with) || [];
-    if (w.length) store.put('resas', v, {by:w[0], with:w.slice(1), at:r.at}); else store.del('resas', v) }
+    if (w.length) store.put('resas', v, {by:w[0], with:w.slice(1), at:r.at, commun:true}); else store.del('resas', v) }
   else if (a === 'join') store.join(v, S.me);
+  else if (a === 'commun') store.patch('resas', v, {commun:true});
+  else if (a === 'nocommun') store.patch('resas', v, {commun:false});
   else if (a === 'leave') store.leave(v, S.me);
   else if (a === 'edit') { S.edit = v; scrollTo(0,0) }
   else if (a === 'cancel') S.edit = null;
