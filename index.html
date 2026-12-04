@@ -68,6 +68,8 @@ main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 40px)}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .row.col .status{flex:1 1 100%}
 .row.col .btn{flex:1}
+label.check{display:flex;flex-direction:row;align-items:center;gap:10px;font-weight:500}
+label.check input{width:22px;height:22px;flex:0 0 22px}
 .btn.gold{background:var(--gold);color:#2a1a00}
 .btn.green{background:var(--green)}
 .btn.wide{width:100%}
@@ -260,7 +262,7 @@ function renderMine(){
 
 function ideaCard(x, own){
   const link = /^https?:\/\//i.test(x.link || '') ? `<p><a href="${esc(x.link)}" target="_blank" rel="noopener">Voir le lien ›</a></p>` : '';
-  const tags = `<div class="tags"><span class="tag">${OCC[x.occ] || 'Noël ou anniv.'}</span>${x.price ? `<span class="tag">${esc(x.price)}</span>` : ''}${x.by !== x.owner ? `<span class="tag secret">Idée secrète de ${esc(nameOf(x.by))}</span>` : ''}</div>`;
+  const tags = `<div class="tags"><span class="tag">${OCC[x.occ] || 'Noël ou anniv.'}</span>${x.price ? `<span class="tag">${esc(x.price)}</span>` : ''}${x.by !== x.owner ? `<span class="tag secret">Idée secrète de ${esc(nameOf(x.by))}</span>` : ''}${x.commun ? '<span class="tag secret">🤝 Cadeau commun</span>' : ''}</div>`;
   let row;
   if (own) {
     row = S.confirmDel === x.id
@@ -268,20 +270,23 @@ function ideaCard(x, own){
       : `<div class="row"><span class="status"></span><button class="btn ghost" data-a="edit" data-v="${esc(x.id)}">Modifier</button><button class="btn ghost" data-a="askdel" data-v="${esc(x.id)}">Supprimer</button></div>`;
   } else {
     const r = S.data.resas[x.id];
-    if (!r) row = `<div class="row"><span class="status">Libre</span><button class="btn green" data-a="resa" data-v="${esc(x.id)}">Je réserve</button></div>`;
+    if (!r) row = x.commun
+      ? `<div class="row"><span class="status">Personne n’y participe encore</span><button class="btn green" data-a="resacommun" data-v="${esc(x.id)}">Je participe</button></div>`
+      : `<div class="row"><span class="status">Libre</span><button class="btn green" data-a="resa" data-v="${esc(x.id)}">Je réserve</button></div>`;
     else {
       const w = r.with || [], inIt = w.includes(S.me);
       const who = r.by === S.me ? 'toi' : esc(nameOf(r.by));
       const others = w.map(id => id === S.me ? 'toi' : esc(nameOf(id)));
-      const txt = `Réservé par ${who}` + (others.length ? `<br>Cadeau commun avec ${others.join(', ')}` : '');
+      const commonIdea = x.commun || r.commun || w.length;
+      const txt = commonIdea ? `Participants : ${[who, ...others].join(', ')}` : `Réservé par ${who}`;
       const when = occasionDate(x, r);
       const note = (r.by === S.me || inIt) && when ? `<br><small>Disparaîtra de la liste après le ${when.getDate()} ${MOIS[when.getMonth()]}</small>` : '';
-      const open = r.commun || w.length;
+      const open = r.commun || x.commun || w.length;
       const btn = r.by === S.me
-          ? (r.commun ? `<button class="btn ghost" data-a="nocommun" data-v="${esc(x.id)}">Retirer le cadeau commun</button>` : `<button class="btn gold" data-a="commun" data-v="${esc(x.id)}">Proposer en cadeau commun</button>`) + `<button class="btn ghost" data-a="unresa" data-v="${esc(x.id)}">Annuler</button>`
+          ? (x.commun ? '' : r.commun ? `<button class="btn ghost" data-a="nocommun" data-v="${esc(x.id)}">Retirer le cadeau commun</button>` : `<button class="btn gold" data-a="commun" data-v="${esc(x.id)}">Proposer en cadeau commun</button>`) + `<button class="btn ghost" data-a="unresa" data-v="${esc(x.id)}">${commonIdea ? 'Je ne participe plus' : 'Annuler'}</button>`
         : inIt ? `<button class="btn ghost" data-a="leave" data-v="${esc(x.id)}">Je ne participe plus</button>`
         : open ? `<button class="btn green" data-a="join" data-v="${esc(x.id)}">Je participe</button>` : '';
-      const tag = open ? `<span class="tag secret" style="margin-bottom:6px;display:inline-block">🤝 Cadeau commun${r.by !== S.me && !inIt ? ' : qui participe ?' : ''}</span><br>` : '';
+      const tag = open && !x.commun ? `<span class="tag secret" style="margin-bottom:6px;display:inline-block">🤝 Cadeau commun${r.by !== S.me && !inIt ? ' : qui participe ?' : ''}</span><br>` : '';
       row = `<div class="row${r.by === S.me ? ' col' : ''}"><span class="status">${tag}${txt}${note}</span>${btn}</div>`;
     }
   }
@@ -300,6 +305,7 @@ function ideaForm(kind, pid){
       <label>Prix environ<input id="f-${kind}-price" name="price" maxlength="20" value="${v('price')}" placeholder="30 €"></label>
       <label>Pour<select id="f-${kind}-occ" name="occ">${Object.entries(OCC).map(([k,l]) => `<option value="${k}"${k===occ?' selected':''}>${l}</option>`).join('')}</select></label>
     </div>
+    <label class="check"><input id="f-${kind}-commun" name="commun" type="checkbox"${e && e.commun ? ' checked' : ''}> 🤝 Cadeau à faire en commun (on se cotise)</label>
     <label>Précisions<textarea id="f-${kind}-note" name="note" maxlength="400" placeholder="Taille, couleur, où l’acheter…">${v('note')}</textarea></label>
     <div class="row" style="margin-top:0">${e ? '<button type="button" class="btn ghost" data-a="cancel">Annuler</button>' : ''}<button class="btn wide" style="flex:1">${e ? 'Enregistrer' : kind === 'secret' ? 'Ajouter en secret' : 'Ajouter à ma liste'}</button></div>
   </form>`;
@@ -336,6 +342,7 @@ $app.addEventListener('click', ev => {
   else if (a === 'unresa') { const r = S.data.resas[v], w = (r && r.with) || [];
     if (w.length) store.put('resas', v, {by:w[0], with:w.slice(1), at:r.at, commun:true}); else store.del('resas', v) }
   else if (a === 'join') store.join(v, S.me);
+  else if (a === 'resacommun') { if (!S.data.resas[v]) store.put('resas', v, {by:S.me, at:Date.now(), commun:true, with:[]}) }
   else if (a === 'commun') store.patch('resas', v, {commun:true});
   else if (a === 'nocommun') store.patch('resas', v, {commun:false});
   else if (a === 'leave') store.leave(v, S.me);
@@ -381,7 +388,7 @@ $app.addEventListener('submit', ev => {
     store.put('members', id, {name:d.name.trim(), bday});
     S.me = id; ls.set('moi-'+CONFIG.famille, id); render(); return;
   }
-  const doc = {title:d.title.trim(), link:(d.link||'').trim(), price:(d.price||'').trim(), note:(d.note||'').trim(), occ:d.occ};
+  const doc = {title:d.title.trim(), link:(d.link||'').trim(), price:(d.price||'').trim(), note:(d.note||'').trim(), occ:d.occ, commun:!!d.commun};
   if (!doc.title) return;
   if (kind === 'mine' && S.edit) { store.patch('ideas', S.edit, doc); S.edit = null }
   else { const id = uid(); store.put('ideas', id, {...doc, owner:f.dataset.p, by:S.me, at:Date.now()}) }
