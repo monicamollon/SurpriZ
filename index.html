@@ -290,6 +290,9 @@ function ideaCard(x, own){
       row = `<div class="row${r.by === S.me ? ' col' : ''}"><span class="status">${tag}${txt}${note}</span>${btn}</div>`;
     }
   }
+  if (!own && x.by === S.me && x.owner !== S.me) row += S.confirmDel === x.id
+    ? `<div class="row"><span class="status">Supprimer cette idée secrète ?</span><button class="btn ghost" data-a="nodel">Non</button><button class="btn" data-a="del" data-v="${esc(x.id)}">Oui, supprimer</button></div>`
+    : `<div class="row"><span class="status"></span><button class="btn ghost" data-a="askdel" data-v="${esc(x.id)}">Supprimer mon idée</button></div>`;
   const taken = !own && S.data.resas[x.id] && S.data.resas[x.id].by !== S.me && !(S.data.resas[x.id].with||[]).includes(S.me);
   return `<article class="idea${taken ? ' taken' : ''}"><h3>${esc(x.title)}</h3>${x.note ? `<p>${esc(x.note)}</p>` : ''}${link}${tags}${row}</article>`;
 }
@@ -395,7 +398,7 @@ $app.addEventListener('submit', ev => {
   f.reset(); render();
 });
 
-const APP_VERSION = '2026-12-04-3';
+const APP_VERSION = '2026-12-04-4';
 const checkUpdate = () => fetch('./?nocache=' + Date.now(), {cache:'no-store'}).then(r => r.text()).then(t => {
   const m = t.match(/APP_VERSION = '([^']+)'/);
   if (m && m[1] > APP_VERSION && !location.search.includes(m[1])) location.replace(location.pathname + '?v=' + m[1] + location.hash);
