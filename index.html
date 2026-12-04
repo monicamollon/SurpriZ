@@ -395,6 +395,12 @@ $app.addEventListener('submit', ev => {
   f.reset(); render();
 });
 
+const APP_VERSION = '2026-12-04-3';
+const checkUpdate = () => fetch('./?nocache=' + Date.now(), {cache:'no-store'}).then(r => r.text()).then(t => {
+  const m = t.match(/APP_VERSION = '([^']+)'/);
+  if (m && m[1] !== APP_VERSION && !location.search.includes(m[1])) location.replace(location.pathname + '?v=' + m[1] + location.hash);
+}).catch(() => {});
+if (location.protocol.startsWith('http')) { setTimeout(checkUpdate, 1500); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate() }) }
 const start = () => { store = CONFIG.firebase ? firebaseStore() : localStore(); store.subscribe(db => { S.data = db; S.loaded = true; if (Object.keys(db.members).length && Object.keys(db.ideas).length) setTimeout(cleanup, 3000); render() }) };
 const loadJs = src => new Promise((ok, ko) => { const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = ko; document.head.appendChild(t) });
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
